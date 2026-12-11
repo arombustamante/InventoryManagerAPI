@@ -1,49 +1,142 @@
-# 📦 InventoryManagerAPI
+# Inventory Manager API
 
-API REST empresarial para gestión de inventario, productos y stock.  
-Desarrollada con **Java + Spring Boot + MySQL**.
+**English** | [Español](README.es.md)
 
----
+REST API for managing a product inventory (name, category, stock and price), secured with JWT authentication and role-based access.
+It is the backend of [inventory-manager-frontend](https://github.com/arombustamante/inventory-manager-frontend) (Angular).
 
-## 🚀 Tecnologías
+## Tech stack
 
-- Java 21
-- Spring Boot  
-- Spring Web  
-- Spring Data JPA  
-- MySQL  
+- Java 21, Spring Boot 4
+- Spring Security with stateless JWT authentication (jjwt 0.12) and BCrypt password hashing
+- Spring Data JPA + MySQL 8
+- Bean Validation and RFC 7807 error responses (`ProblemDetail`)
+- OpenAPI / Swagger UI (springdoc)
+- JUnit 5, Mockito, MockMvc and H2 for tests
+- Docker and Docker Compose
 
----
+## Features
 
-## 📘 Funcionalidades
+- Login endpoint that returns a signed JWT
+- Product CRUD restricted to users with the `ADMIN` role
+- Request validation with clear field-level error messages
+- Consistent error responses: `400` invalid input, `401` missing or invalid token, `403` wrong role, `404` not found
+- Secure by default: every endpoint requires authentication unless it is explicitly public
+- Secrets loaded from environment variables, never stored in the code
+- Initial admin user created on startup from environment variables
 
-- CRUD de productos  
-- Gestión de stock  
-- Categorías  
-- Precios  
-- Documentación automática con Swagger  
+## Project structure
 
----
+```
+src/main/java/com/arombustamante/inventorymanagerapi
+├── config       # Swagger configuration and initial admin user
+├── controller   # REST endpoints
+├── dto          # Request and response objects
+├── entity       # JPA entities
+├── exception    # Custom exceptions and global error handler
+├── repository   # Spring Data repositories
+├── security     # Security configuration and JWT filter
+├── service      # Business logic and JWT handling
+└── util         # Helper scripts (JWT key generator)
+```
 
-## 📂 Estructura del proyecto
+## Getting started
 
-- **controller** — Endpoints REST  
-- **service** — Lógica de negocio  
-- **repository** — Acceso a datos con JPA  
-- **entity** — Modelos de base de datos  
-- **config** — Configuración general  
+### 1. Configure environment variables
 
----
+```bash
+cp .env.example .env
+```
 
-## 🗄️ Base de datos
+Edit `.env` and set your own values:
 
-Tabla principal: **products**
+| Variable | Description |
+|---|---|
+| `DB_URL` | JDBC URL of the MySQL database (only used when running without Docker) |
+| `DB_USERNAME` | Database user |
+| `DB_PASSWORD` | Database password |
+| `JWT_SECRET` | Base64 key of at least 256 bits. Generate one with `openssl rand -base64 32` |
+| `JWT_EXPIRATION_MS` | Token lifetime in milliseconds (default 1 hour) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First admin user, created on startup if it does not exist |
 
-Campos:
+`.env` is ignored by Git, so your secrets stay on your machine.
 
-- id  
-- nombre  
-- categoria  
-- stock  
-- precio  
+### 2a. Run with Docker (recommended)
 
+Requires Docker only.
+
+```bash
+docker compose up --build
+```
+
+This starts MySQL and the API. The API is available at `http://localhost:8080`.
+
+### 2b. Run locally
+
+Requires Java 21 and a running MySQL server.
+
+```bash
+./mvnw spring-boot:run
+```
+
+### 3. Try it
+
+Open Swagger UI at **http://localhost:8080/swagger-ui.html**, call `POST /auth/login`, copy the token and click **Authorize**.
+
+Or with curl:
+
+```bash
+# Log in and save the token
+TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"change-me"}' | jq -r .token)
+
+# Create a product
+curl -X POST http://localhost:8080/api/products \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Hammer","category":"Tools","stock":5,"price":9.99}'
+```
+
+## API endpoints
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `POST` | `/auth/login` | Log in and receive a JWT | Public |
+| `GET` | `/api/products` | List all products | ADMIN |
+| `GET` | `/api/products/{id}` | Get one product | ADMIN |
+| `POST` | `/api/products` | Create a product | ADMIN |
+| `PUT` | `/api/products/{id}` | Update a product | ADMIN |
+| `DELETE` | `/api/products/{id}` | Delete a product | ADMIN |
+
+Protected endpoints need the header `Authorization: Bearer <token>`.
+
+Example error response (`400 Bad Request`):
+
+```json
+{
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "Validation failed",
+  "errors": {
+    "name": "must not be blank",
+    "price": "must not be null"
+  }
+}
+```
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+Tests use an in-memory H2 database, so MySQL is not required. They include:
+
+- **Unit tests** for the product service and the JWT service (valid, expired, tampered and malformed tokens)
+- **Controller tests** with MockMvc covering security rules (401 / 403), validation errors and 404 responses
+- **Integration test** that starts the whole application, logs in and runs the full product lifecycle
+
+## Author
+
+**Arom Bustamante** · [GitHub](https://github.com/arombustamante)
