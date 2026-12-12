@@ -51,3 +51,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Personal notes (not part of the repo) ###
+planes/
+CLAUDE.es.md
