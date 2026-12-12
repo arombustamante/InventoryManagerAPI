@@ -2,6 +2,9 @@ package com.arombustamante.inventorymanagerapi.service;
 
 import io.jsonwebtoken.ExpiredJwtException;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -46,6 +49,17 @@ class JwtServiceTest {
 
         assertThatThrownBy(() -> jwtService.extractUsername(token))
                 .isInstanceOf(ExpiredJwtException.class);
+    }
+
+    @Test
+    void tokenWithoutRoles_returnsEmptyRoles() {
+        JwtService jwtService = new JwtService(SECRET, 60_000);
+        String token = Jwts.builder()
+                .subject("admin@test.com")
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(SECRET)))
+                .compact();
+
+        assertThat(jwtService.extractRoles(token)).isEmpty();
     }
 
     @Test

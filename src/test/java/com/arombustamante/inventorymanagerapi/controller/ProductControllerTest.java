@@ -5,6 +5,7 @@ import com.arombustamante.inventorymanagerapi.dto.ProductResponse;
 import com.arombustamante.inventorymanagerapi.exception.ResourceNotFoundException;
 import com.arombustamante.inventorymanagerapi.security.JwtAuthFilter;
 import com.arombustamante.inventorymanagerapi.security.SecurityConfig;
+import com.arombustamante.inventorymanagerapi.security.SecurityProblemHandler;
 import com.arombustamante.inventorymanagerapi.service.JwtService;
 import com.arombustamante.inventorymanagerapi.service.ProductService;
 import io.jsonwebtoken.JwtException;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ProductController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, SecurityProblemHandler.class})
 class ProductControllerTest {
 
     private static final String ADMIN_TOKEN = "Bearer admin-token";
@@ -68,7 +69,9 @@ class ProductControllerTest {
     @Test
     void withoutToken_returns401() throws Exception {
         mockMvc.perform(get("/api/products"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status").value(401))
+                .andExpect(jsonPath("$.detail").value("Authentication required"));
         verifyNoInteractions(productService);
     }
 
@@ -77,14 +80,17 @@ class ProductControllerTest {
         when(jwtService.extractUsername("bad-token")).thenThrow(new JwtException("invalid"));
 
         mockMvc.perform(get("/api/products").header(HttpHeaders.AUTHORIZATION, "Bearer bad-token"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid or expired token"));
         verifyNoInteractions(productService);
     }
 
     @Test
     void withNonAdminRole_returns403() throws Exception {
         mockMvc.perform(get("/api/products").header(HttpHeaders.AUTHORIZATION, USER_TOKEN))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.detail").value("You do not have permission to access this resource"));
         verifyNoInteractions(productService);
     }
 

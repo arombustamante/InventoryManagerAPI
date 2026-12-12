@@ -42,6 +42,9 @@ public class JwtService {
     @SuppressWarnings("unchecked")
     public List<String> extractRoles(String token) {
         List<Map<String, String>> roles = (List<Map<String, String>>) extractClaims(token).get("roles");
+        if (roles == null) {
+            return List.of();
+        }
 
         return roles.stream()
                 .map(role -> role.get("authority"))

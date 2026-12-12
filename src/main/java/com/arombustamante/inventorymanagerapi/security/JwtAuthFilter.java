@@ -21,6 +21,7 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
+    private final SecurityProblemHandler securityProblemHandler;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -63,7 +64,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         } catch (JwtException | IllegalArgumentException e) {
             // Expired, malformed or wrongly signed token
             SecurityContextHolder.clearContext();
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            securityProblemHandler.commence(request, response,
+                    new InvalidTokenException("Invalid or expired token", e));
             return;
         }
 

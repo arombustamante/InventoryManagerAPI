@@ -2,6 +2,7 @@ package com.arombustamante.inventorymanagerapi.controller;
 
 import com.arombustamante.inventorymanagerapi.security.JwtAuthFilter;
 import com.arombustamante.inventorymanagerapi.security.SecurityConfig;
+import com.arombustamante.inventorymanagerapi.security.SecurityProblemHandler;
 import com.arombustamante.inventorymanagerapi.service.JwtService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
-@Import({SecurityConfig.class, JwtAuthFilter.class})
+@Import({SecurityConfig.class, JwtAuthFilter.class, SecurityProblemHandler.class})
 class AuthControllerTest {
 
     @Autowired
