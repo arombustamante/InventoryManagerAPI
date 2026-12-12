@@ -59,6 +59,7 @@ Edita `.env` y pon tus propios valores:
 | `JWT_SECRET` | Clave Base64 de al menos 256 bits. Genera una con `openssl rand -base64 32` |
 | `JWT_EXPIRATION_MS` | Duración del token en milisegundos (por defecto 1 hora) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Primer usuario administrador, se crea al arrancar si no existe |
+| `SHOW_SQL` | Ponlo en `true` para ver las consultas SQL (por defecto `false`) |
 
 `.env` está en el `.gitignore`, así que tus secretos se quedan en tu computadora.
 
@@ -139,6 +140,10 @@ Las pruebas usan una base de datos H2 en memoria, así que no necesitan MySQL. I
 - **Prueba de integración** que levanta toda la aplicación, inicia sesión y recorre el ciclo completo de un producto
 
 GitHub Actions corre las pruebas y construye la imagen Docker en cada push y pull request.
+
+## Licencia
+
+[MIT](LICENSE)
 
 ## Autor
 

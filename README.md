@@ -59,6 +59,7 @@ Edit `.env` and set your own values:
 | `JWT_SECRET` | Base64 key of at least 256 bits. Generate one with `openssl rand -base64 32` |
 | `JWT_EXPIRATION_MS` | Token lifetime in milliseconds (default 1 hour) |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First admin user, created on startup if it does not exist |
+| `SHOW_SQL` | Set to `true` to print SQL queries (default `false`) |
 
 `.env` is ignored by Git, so your secrets stay on your machine.
 
@@ -139,6 +140,10 @@ Tests use an in-memory H2 database, so MySQL is not required. They include:
 - **Integration test** that starts the whole application, logs in and runs the full product lifecycle
 
 GitHub Actions runs the tests and builds the Docker image on every push and pull request.
+
+## License
+
+[MIT](LICENSE)
 
 ## Author
 
