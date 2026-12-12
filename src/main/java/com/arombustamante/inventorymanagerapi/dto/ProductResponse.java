@@ -2,12 +2,14 @@ package com.arombustamante.inventorymanagerapi.dto;
 
 import com.arombustamante.inventorymanagerapi.entity.Product;
 
+import java.math.BigDecimal;
+
 public record ProductResponse(
         Long id,
         String name,
         String category,
         Integer stock,
-        Double price
+        BigDecimal price
 ) {
 
     public static ProductResponse from(Product product) {

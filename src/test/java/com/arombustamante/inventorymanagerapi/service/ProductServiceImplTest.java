@@ -12,6 +12,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -37,7 +38,7 @@ class ProductServiceImplTest {
         product.setName(name);
         product.setCategory("Tools");
         product.setStock(stock);
-        product.setPrice(9.99);
+        product.setPrice(new BigDecimal("9.99"));
         return product;
     }
 
@@ -77,9 +78,9 @@ class ProductServiceImplTest {
             return saved;
         });
 
-        ProductResponse result = productService.create(new ProductRequest("Drill", "Power tools", 7, 120.0));
+        ProductResponse result = productService.create(new ProductRequest("Drill", "Power tools", 7, new BigDecimal("120.0")));
 
-        assertThat(result).isEqualTo(new ProductResponse(10L, "Drill", "Power tools", 7, 120.0));
+        assertThat(result).isEqualTo(new ProductResponse(10L, "Drill", "Power tools", 7, new BigDecimal("120.0")));
     }
 
     @Test
@@ -87,7 +88,7 @@ class ProductServiceImplTest {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, "Hammer", 5)));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ProductResponse result = productService.update(1L, new ProductRequest("Big hammer", "Tools", 2, 15.0));
+        ProductResponse result = productService.update(1L, new ProductRequest("Big hammer", "Tools", 2, new BigDecimal("15.0")));
 
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
@@ -100,7 +101,7 @@ class ProductServiceImplTest {
     void update_whenMissing_throwsNotFoundAndDoesNotSave() {
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.update(99L, new ProductRequest("X", "Y", 1, 1.0)))
+        assertThatThrownBy(() -> productService.update(99L, new ProductRequest("X", "Y", 1, new BigDecimal("1.0"))))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(productRepository, never()).save(any());
     }

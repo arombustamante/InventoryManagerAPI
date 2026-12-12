@@ -18,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -92,7 +93,7 @@ class ProductControllerTest {
     @Test
     void getAll_returnsProducts() throws Exception {
         when(productService.findAll()).thenReturn(List.of(
-                new ProductResponse(1L, "Hammer", "Tools", 5, 9.99)));
+                new ProductResponse(1L, "Hammer", "Tools", 5, new BigDecimal("9.99"))));
 
         mockMvc.perform(get("/api/products").header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
                 .andExpect(status().isOk())
@@ -119,7 +120,7 @@ class ProductControllerTest {
     @Test
     void create_withValidBody_returns201WithLocation() throws Exception {
         when(productService.create(any(ProductRequest.class)))
-                .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, 9.99));
+                .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, new BigDecimal("9.99")));
 
         mockMvc.perform(post("/api/products")
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
@@ -129,7 +130,7 @@ class ProductControllerTest {
                 .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/api/products/1"))
                 .andExpect(jsonPath("$.id").value(1));
 
-        verify(productService).create(new ProductRequest("Hammer", "Tools", 5, 9.99));
+        verify(productService).create(new ProductRequest("Hammer", "Tools", 5, new BigDecimal("9.99")));
     }
 
     @Test
@@ -148,6 +149,19 @@ class ProductControllerTest {
     }
 
     @Test
+    void create_withMoreThanTwoDecimalsInPrice_returns400() throws Exception {
+        mockMvc.perform(post("/api/products")
+                        .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name": "Hammer", "category": "Tools", "stock": 5, "price": 9.999}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.price").exists());
+        verifyNoInteractions(productService);
+    }
+
+    @Test
     void create_withMalformedJson_returns400() throws Exception {
         mockMvc.perform(post("/api/products")
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
@@ -159,7 +173,7 @@ class ProductControllerTest {
     @Test
     void update_usesIdFromUrl() throws Exception {
         when(productService.update(eq(1L), any(ProductRequest.class)))
-                .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, 9.99));
+                .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, new BigDecimal("9.99")));
 
         mockMvc.perform(put("/api/products/1")
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)

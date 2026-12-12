@@ -59,7 +59,8 @@ class InventoryManagerApiApplicationTests {
 
         mockMvc.perform(get("/api/products/" + id).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Hammer"));
+                .andExpect(jsonPath("$.name").value("Hammer"))
+                .andExpect(jsonPath("$.price").value(9.99));
 
         mockMvc.perform(delete("/api/products/" + id).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isNoContent());
