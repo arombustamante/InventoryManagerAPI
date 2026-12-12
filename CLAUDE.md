@@ -145,6 +145,7 @@ InventoryManagerAPI/
 ├── .env.example                     variable template (the real .env is ignored by Git)
 ├── pom.xml · mvnw                   Maven and its wrapper
 ├── README.md · README.es.md · LICENSE
+├── docs/images/                     screenshots used in the README
 └── CLAUDE.md                        this file
 ```
 
