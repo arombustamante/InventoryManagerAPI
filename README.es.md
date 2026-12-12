@@ -36,8 +36,7 @@ src/main/java/com/arombustamante/inventorymanagerapi
 ├── exception    # Excepciones propias y manejador global de errores
 ├── repository   # Repositorios de Spring Data
 ├── security     # Configuración de seguridad y filtro JWT
-├── service      # Lógica de negocio y manejo de JWT
-└── util         # Scripts de ayuda (generador de clave JWT)
+└── service      # Lógica de negocio, manejo de JWT y carga de usuarios
 ```
 
 ## Cómo levantar el proyecto
@@ -100,14 +99,14 @@ curl -X POST http://localhost:8080/api/products \
 
 ## Endpoints
 
-| Método | Endpoint | Descripción | Acceso |
-|---|---|---|---|
-| `POST` | `/auth/login` | Iniciar sesión y recibir un JWT | Público |
-| `GET` | `/api/products` | Listar todos los productos | ADMIN |
-| `GET` | `/api/products/{id}` | Obtener un producto | ADMIN |
-| `POST` | `/api/products` | Crear un producto | ADMIN |
-| `PUT` | `/api/products/{id}` | Actualizar un producto | ADMIN |
-| `DELETE` | `/api/products/{id}` | Eliminar un producto | ADMIN |
+| Método | Endpoint | Descripción | Éxito | Acceso |
+|---|---|---|---|---|
+| `POST` | `/auth/login` | Iniciar sesión y recibir un JWT | `200` | Público |
+| `GET` | `/api/products` | Listar todos los productos | `200` | ADMIN |
+| `GET` | `/api/products/{id}` | Obtener un producto | `200` | ADMIN |
+| `POST` | `/api/products` | Crear un producto | `201` + cabecera `Location` | ADMIN |
+| `PUT` | `/api/products/{id}` | Actualizar un producto | `200` | ADMIN |
+| `DELETE` | `/api/products/{id}` | Eliminar un producto | `204` | ADMIN |
 
 Los endpoints protegidos necesitan el header `Authorization: Bearer <token>`.
 
