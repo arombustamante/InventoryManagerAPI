@@ -42,52 +42,52 @@ class ProductServiceImplTest {
     }
 
     @Test
-    void productList_returnsAllProductsAsResponses() {
+    void findAll_returnsAllProductsAsResponses() {
         when(productRepository.findAll()).thenReturn(List.of(product(1L, "Hammer", 5), product(2L, "Saw", 3)));
 
-        List<ProductResponse> result = productService.productList();
+        List<ProductResponse> result = productService.findAll();
 
         assertThat(result).extracting(ProductResponse::name).containsExactly("Hammer", "Saw");
     }
 
     @Test
-    void productFindById_whenExists_returnsProduct() {
+    void findById_whenExists_returnsProduct() {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, "Hammer", 5)));
 
-        ProductResponse result = productService.productFindById(1L);
+        ProductResponse result = productService.findById(1L);
 
         assertThat(result.id()).isEqualTo(1L);
         assertThat(result.name()).isEqualTo("Hammer");
     }
 
     @Test
-    void productFindById_whenMissing_throwsNotFound() {
+    void findById_whenMissing_throwsNotFound() {
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.productFindById(99L))
+        assertThatThrownBy(() -> productService.findById(99L))
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("99");
     }
 
     @Test
-    void productSave_copiesRequestFieldsAndSaves() {
+    void create_copiesRequestFieldsAndSaves() {
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> {
             Product saved = invocation.getArgument(0);
             saved.setId(10L);
             return saved;
         });
 
-        ProductResponse result = productService.productSave(new ProductRequest("Drill", "Power tools", 7, 120.0));
+        ProductResponse result = productService.create(new ProductRequest("Drill", "Power tools", 7, 120.0));
 
         assertThat(result).isEqualTo(new ProductResponse(10L, "Drill", "Power tools", 7, 120.0));
     }
 
     @Test
-    void productUpdate_keepsIdFromUrlAndUpdatesFields() {
+    void update_keepsIdFromUrlAndUpdatesFields() {
         when(productRepository.findById(1L)).thenReturn(Optional.of(product(1L, "Hammer", 5)));
         when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        ProductResponse result = productService.productUpdate(1L, new ProductRequest("Big hammer", "Tools", 2, 15.0));
+        ProductResponse result = productService.update(1L, new ProductRequest("Big hammer", "Tools", 2, 15.0));
 
         ArgumentCaptor<Product> captor = ArgumentCaptor.forClass(Product.class);
         verify(productRepository).save(captor.capture());
@@ -97,29 +97,29 @@ class ProductServiceImplTest {
     }
 
     @Test
-    void productUpdate_whenMissing_throwsNotFoundAndDoesNotSave() {
+    void update_whenMissing_throwsNotFoundAndDoesNotSave() {
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.productUpdate(99L, new ProductRequest("X", "Y", 1, 1.0)))
+        assertThatThrownBy(() -> productService.update(99L, new ProductRequest("X", "Y", 1, 1.0)))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(productRepository, never()).save(any());
     }
 
     @Test
-    void productDelete_whenExists_deletesProduct() {
+    void delete_whenExists_deletesProduct() {
         Product existing = product(1L, "Hammer", 5);
         when(productRepository.findById(1L)).thenReturn(Optional.of(existing));
 
-        productService.productDelete(1L);
+        productService.delete(1L);
 
         verify(productRepository).delete(existing);
     }
 
     @Test
-    void productDelete_whenMissing_throwsNotFound() {
+    void delete_whenMissing_throwsNotFound() {
         when(productRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> productService.productDelete(99L))
+        assertThatThrownBy(() -> productService.delete(99L))
                 .isInstanceOf(ResourceNotFoundException.class);
         verify(productRepository, never()).delete(any());
     }

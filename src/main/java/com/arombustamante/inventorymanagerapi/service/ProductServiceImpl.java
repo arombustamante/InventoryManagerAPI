@@ -5,46 +5,46 @@ import com.arombustamante.inventorymanagerapi.dto.ProductResponse;
 import com.arombustamante.inventorymanagerapi.entity.Product;
 import com.arombustamante.inventorymanagerapi.exception.ResourceNotFoundException;
 import com.arombustamante.inventorymanagerapi.repository.ProductRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
+@RequiredArgsConstructor
 public class ProductServiceImpl implements ProductService {
 
-    @Autowired
-    private ProductRepository productRepository;
+    private final ProductRepository productRepository;
 
     @Override
-    public List<ProductResponse> productList() {
+    public List<ProductResponse> findAll() {
         return productRepository.findAll().stream()
                 .map(ProductResponse::from)
                 .toList();
     }
 
     @Override
-    public ProductResponse productSave(ProductRequest request) {
+    public ProductResponse findById(Long id) {
+        return ProductResponse.from(findProduct(id));
+    }
+
+    @Override
+    public ProductResponse create(ProductRequest request) {
         Product product = new Product();
         applyRequest(product, request);
         return ProductResponse.from(productRepository.save(product));
     }
 
     @Override
-    public ProductResponse productUpdate(Long id, ProductRequest request) {
-        Product productExist = findProduct(id);
-        applyRequest(productExist, request);
-        return ProductResponse.from(productRepository.save(productExist));
+    public ProductResponse update(Long id, ProductRequest request) {
+        Product product = findProduct(id);
+        applyRequest(product, request);
+        return ProductResponse.from(productRepository.save(product));
     }
 
     @Override
-    public void productDelete(Long id) {
+    public void delete(Long id) {
         productRepository.delete(findProduct(id));
-    }
-
-    @Override
-    public ProductResponse productFindById(Long id) {
-        return ProductResponse.from(findProduct(id));
     }
 
     private Product findProduct(Long id) {

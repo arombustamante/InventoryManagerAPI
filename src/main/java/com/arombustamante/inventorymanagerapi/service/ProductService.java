@@ -7,14 +7,14 @@ import java.util.List;
 
 public interface ProductService {
 
-    List<ProductResponse> productList();
+    List<ProductResponse> findAll();
 
-    ProductResponse productSave(ProductRequest request);
+    ProductResponse findById(Long id);
 
-    ProductResponse productUpdate(Long id, ProductRequest request);
+    ProductResponse create(ProductRequest request);
 
-    void productDelete(Long id);
+    ProductResponse update(Long id, ProductRequest request);
 
-    ProductResponse productFindById(Long id);
+    void delete(Long id);
 
 }

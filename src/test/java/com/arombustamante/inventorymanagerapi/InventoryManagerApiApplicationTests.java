@@ -44,7 +44,7 @@ class InventoryManagerApiApplicationTests {
                         .content("""
                                 {"name": "Hammer", "category": "Tools", "stock": 5, "price": 9.99}
                                 """))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         Integer id = JsonPath.read(created, "$.id");
 
@@ -62,7 +62,7 @@ class InventoryManagerApiApplicationTests {
                 .andExpect(jsonPath("$.name").value("Hammer"));
 
         mockMvc.perform(delete("/api/products/" + id).header(HttpHeaders.AUTHORIZATION, bearer))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/products/" + id).header(HttpHeaders.AUTHORIZATION, bearer))
                 .andExpect(status().isNotFound());
@@ -79,10 +79,12 @@ class InventoryManagerApiApplicationTests {
     }
 
     @Test
-    void swaggerDocs_arePublic() throws Exception {
+    void swaggerDocs_arePublicAndDocumentStatusCodes() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("Inventory Manager API"));
+                .andExpect(jsonPath("$.info.title").value("Inventory Manager API"))
+                .andExpect(jsonPath("$.paths['/api/products'].post.responses['201']").exists())
+                .andExpect(jsonPath("$.paths['/api/products/{id}'].delete.responses['204']").exists());
     }
 
 }

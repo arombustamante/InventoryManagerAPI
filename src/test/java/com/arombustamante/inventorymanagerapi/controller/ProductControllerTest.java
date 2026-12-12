@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,7 +91,7 @@ class ProductControllerTest {
 
     @Test
     void getAll_returnsProducts() throws Exception {
-        when(productService.productList()).thenReturn(List.of(
+        when(productService.findAll()).thenReturn(List.of(
                 new ProductResponse(1L, "Hammer", "Tools", 5, 9.99)));
 
         mockMvc.perform(get("/api/products").header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
@@ -101,7 +102,7 @@ class ProductControllerTest {
 
     @Test
     void getById_whenMissing_returns404() throws Exception {
-        when(productService.productFindById(99L))
+        when(productService.findById(99L))
                 .thenThrow(new ResourceNotFoundException("Product not found with id: 99"));
 
         mockMvc.perform(get("/api/products/99").header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
@@ -116,18 +117,19 @@ class ProductControllerTest {
     }
 
     @Test
-    void create_withValidBody_returnsCreatedProduct() throws Exception {
-        when(productService.productSave(any(ProductRequest.class)))
+    void create_withValidBody_returns201WithLocation() throws Exception {
+        when(productService.create(any(ProductRequest.class)))
                 .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, 9.99));
 
         mockMvc.perform(post("/api/products")
                         .header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(VALID_PRODUCT))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
+                .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost/api/products/1"))
                 .andExpect(jsonPath("$.id").value(1));
 
-        verify(productService).productSave(new ProductRequest("Hammer", "Tools", 5, 9.99));
+        verify(productService).create(new ProductRequest("Hammer", "Tools", 5, 9.99));
     }
 
     @Test
@@ -156,7 +158,7 @@ class ProductControllerTest {
 
     @Test
     void update_usesIdFromUrl() throws Exception {
-        when(productService.productUpdate(eq(1L), any(ProductRequest.class)))
+        when(productService.update(eq(1L), any(ProductRequest.class)))
                 .thenReturn(new ProductResponse(1L, "Hammer", "Tools", 5, 9.99));
 
         mockMvc.perform(put("/api/products/1")
@@ -168,16 +170,16 @@ class ProductControllerTest {
     }
 
     @Test
-    void delete_whenExists_returns200() throws Exception {
+    void delete_whenExists_returns204() throws Exception {
         mockMvc.perform(delete("/api/products/1").header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
-                .andExpect(status().isOk());
-        verify(productService).productDelete(1L);
+                .andExpect(status().isNoContent());
+        verify(productService).delete(1L);
     }
 
     @Test
     void delete_whenMissing_returns404() throws Exception {
         doThrow(new ResourceNotFoundException("Product not found with id: 99"))
-                .when(productService).productDelete(99L);
+                .when(productService).delete(99L);
 
         mockMvc.perform(delete("/api/products/99").header(HttpHeaders.AUTHORIZATION, ADMIN_TOKEN))
                 .andExpect(status().isNotFound());

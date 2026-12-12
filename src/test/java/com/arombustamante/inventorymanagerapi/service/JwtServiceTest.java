@@ -20,10 +20,10 @@ class JwtServiceTest {
             .build();
 
     @Test
-    void generatedToken_containsUsernameAndRoles() {
+    void generateToken_containsUsernameAndRoles() {
         JwtService jwtService = new JwtService(SECRET, 60_000);
 
-        String token = jwtService.generatedToken(admin);
+        String token = jwtService.generateToken(admin);
 
         assertThat(jwtService.extractUsername(token)).isEqualTo("admin@test.com");
         assertThat(jwtService.extractRoles(token)).containsExactly("ADMIN");
@@ -31,7 +31,7 @@ class JwtServiceTest {
 
     @Test
     void tokenSignedWithAnotherKey_isRejected() {
-        String foreignToken = new JwtService(OTHER_SECRET, 60_000).generatedToken(admin);
+        String foreignToken = new JwtService(OTHER_SECRET, 60_000).generateToken(admin);
         JwtService jwtService = new JwtService(SECRET, 60_000);
 
         assertThatThrownBy(() -> jwtService.extractUsername(foreignToken))
@@ -42,7 +42,7 @@ class JwtServiceTest {
     void expiredToken_isRejected() {
         JwtService jwtService = new JwtService(SECRET, -1_000);
 
-        String token = jwtService.generatedToken(admin);
+        String token = jwtService.generateToken(admin);
 
         assertThatThrownBy(() -> jwtService.extractUsername(token))
                 .isInstanceOf(ExpiredJwtException.class);

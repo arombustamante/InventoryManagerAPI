@@ -25,7 +25,7 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    public String generatedToken(UserDetails userDetails) {
+    public String generateToken(UserDetails userDetails) {
         return Jwts.builder()
                 .subject(userDetails.getUsername())
                 .claim("roles", userDetails.getAuthorities())

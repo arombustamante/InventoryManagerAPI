@@ -41,7 +41,7 @@ class AuthControllerTest {
         UserDetails admin = User.withUsername("admin@test.com").password("x").authorities("ADMIN").build();
         when(authenticationManager.authenticate(any()))
                 .thenReturn(new UsernamePasswordAuthenticationToken(admin, null, admin.getAuthorities()));
-        when(jwtService.generatedToken(admin)).thenReturn("jwt-token");
+        when(jwtService.generateToken(admin)).thenReturn("jwt-token");
 
         mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
