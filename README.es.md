@@ -2,6 +2,8 @@
 
 [English](README.md) | **Español**
 
+[![CI](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml)
+
 API REST para gestionar un inventario de productos (nombre, categoría, stock y precio), protegida con autenticación JWT y acceso por roles.
 Es el backend de [inventory-manager-frontend](https://github.com/arombustamante/inventory-manager-frontend) (Angular).
 
@@ -135,6 +137,8 @@ Las pruebas usan una base de datos H2 en memoria, así que no necesitan MySQL. I
 - **Pruebas unitarias** del servicio de productos y del servicio JWT (tokens válidos, expirados, alterados y mal formados)
 - **Pruebas de controladores** con MockMvc que cubren las reglas de seguridad (401 / 403), errores de validación y respuestas 404
 - **Prueba de integración** que levanta toda la aplicación, inicia sesión y recorre el ciclo completo de un producto
+
+GitHub Actions corre las pruebas y construye la imagen Docker en cada push y pull request.
 
 ## Autor
 
