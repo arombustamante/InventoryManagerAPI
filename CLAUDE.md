@@ -4,6 +4,18 @@ Architecture guide for the backend: what each layer, class and flow does, and wh
 
 ---
 
+## Project status
+
+**Complete (December 2026).** The project is finished and only needs maintenance:
+
+- All review items are resolved: secrets in environment variables, DTOs, validation, centralized ProblemDetail errors, secure-by-default security, current jjwt API, lowercase packages.
+- 32 automated tests pass, and GitHub Actions runs them and builds the Docker image on every push.
+- Docker Compose (MySQL + API), Swagger UI with documented success and error codes, README in English and Spanish with a screenshot, MIT license and repository topics.
+
+New work is not planned. Possible improvements are listed in sections 15 and 16; they are better suited to a new project than to this one.
+
+---
+
 ## 1. What the project is
 
 REST API for managing a product inventory (name, category, stock and price).
