@@ -85,6 +85,8 @@ Requires Java 21 and a running MySQL server.
 
 Open Swagger UI at **http://localhost:8080/swagger-ui.html**, call `POST /auth/login`, copy the token and click **Authorize**.
 
+![Swagger UI with the API endpoints](docs/images/swagger-ui.png)
+
 Or with curl:
 
 ```bash
