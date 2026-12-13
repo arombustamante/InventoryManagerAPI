@@ -3,9 +3,25 @@
 **English** | [Español](README.es.md)
 
 [![CI](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4-brightgreen)
+![MySQL](https://img.shields.io/badge/MySQL-8-blue)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 REST API for managing a product inventory (name, category, stock and price), secured with JWT authentication and role-based access.
 It is the backend of [inventory-manager-frontend](https://github.com/arombustamante/inventory-manager-frontend) (Angular).
+
+> JWT認証付きの在庫管理REST API（Java / Spring Boot）
+
+## Quick start
+
+```bash
+git clone https://github.com/arombustamante/InventoryManagerAPI.git
+cd InventoryManagerAPI && cp .env.example .env   # then set JWT_SECRET and the admin password
+docker compose up --build                        # Swagger UI: http://localhost:8080/swagger-ui.html
+```
+
+See [Getting started](#getting-started) for details.
 
 ## Tech stack
 
@@ -26,6 +42,34 @@ It is the backend of [inventory-manager-frontend](https://github.com/arombustama
 - Secure by default: every endpoint requires authentication unless it is explicitly public
 - Secrets loaded from environment variables, never stored in the code
 - Initial admin user created on startup from environment variables
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client["Client<br/>(Angular / Swagger / curl)"] -->|HTTP + JWT| Filter["JwtAuthFilter"]
+    Filter --> Controller["Controllers<br/>(REST + DTOs)"]
+    Controller --> Service["Services<br/>(business rules)"]
+    Service --> Repository["Spring Data JPA<br/>Repositories"]
+    Repository --> DB[("MySQL 8")]
+    Controller -.->|errors| Handler["GlobalExceptionHandler<br/>(RFC 7807)"]
+```
+
+## Design decisions
+
+- **DTOs instead of exposing entities.** Requests and responses use dedicated DTOs, so the API contract is independent from the database model, and internal fields (like IDs or audit data) can't be overwritten from a request body.
+- **Secure by default.** Every endpoint requires authentication unless it is explicitly marked as public. Adding a new controller can't accidentally create an open endpoint.
+- **Stateless JWT authentication.** No server-side sessions: each request carries a signed token, which keeps the API simple to scale and easy to consume from a SPA.
+- **Standard error format (RFC 7807).** All errors are returned as `ProblemDetail` responses with consistent fields and correct status codes (400, 401, 403, 404), so clients can handle them in one place.
+- **Configuration through environment variables.** Database credentials and the JWT secret are never committed; `.env.example` documents what is needed.
+- **Fast, isolated tests.** Tests run against an in-memory H2 database, so they don't depend on a local MySQL and run the same way in CI.
+
+## What I learned
+
+- How Spring Security's filter chain works and where to plug in a custom JWT filter.
+- Separating validation (Bean Validation on DTOs) from business rules (in services).
+- Writing unit tests with Mockito and controller tests with MockMvc.
+- Packaging the app and its database with Docker Compose so anyone can run it with one command.
 
 ## Project structure
 
