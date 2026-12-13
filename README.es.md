@@ -3,9 +3,25 @@
 [English](README.md) | **Español**
 
 [![CI](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml/badge.svg)](https://github.com/arombustamante/InventoryManagerAPI/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4-brightgreen)
+![MySQL](https://img.shields.io/badge/MySQL-8-blue)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 API REST para gestionar un inventario de productos (nombre, categoría, stock y precio), protegida con autenticación JWT y acceso por roles.
 Es el backend de [inventory-manager-frontend](https://github.com/arombustamante/inventory-manager-frontend) (Angular).
+
+> JWT認証付きの在庫管理REST API（Java / Spring Boot）
+
+## Inicio rápido
+
+```bash
+git clone https://github.com/arombustamante/InventoryManagerAPI.git
+cd InventoryManagerAPI && cp .env.example .env   # luego define JWT_SECRET y la contraseña del admin
+docker compose up --build                        # Swagger UI: http://localhost:8080/swagger-ui.html
+```
+
+Más detalles en [Cómo levantar el proyecto](#cómo-levantar-el-proyecto).
 
 ## Tecnologías
 
@@ -26,6 +42,34 @@ Es el backend de [inventory-manager-frontend](https://github.com/arombustamante/
 - Seguro por defecto: todo endpoint requiere autenticación salvo que se declare público
 - Secretos cargados desde variables de entorno, nunca escritos en el código
 - Usuario administrador inicial creado al arrancar a partir de variables de entorno
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+    Client["Cliente<br/>(Angular / Swagger / curl)"] -->|HTTP + JWT| Filter["JwtAuthFilter"]
+    Filter --> Controller["Controladores<br/>(REST + DTOs)"]
+    Controller --> Service["Servicios<br/>(reglas de negocio)"]
+    Service --> Repository["Repositorios<br/>Spring Data JPA"]
+    Repository --> DB[("MySQL 8")]
+    Controller -.->|errores| Handler["GlobalExceptionHandler<br/>(RFC 7807)"]
+```
+
+## Decisiones de diseño
+
+- **DTOs en lugar de exponer entidades.** Las peticiones y respuestas usan DTOs dedicados, así que el contrato del API es independiente del modelo de base de datos, y los campos internos (como IDs o datos de auditoría) no se pueden sobrescribir desde el cuerpo de una petición.
+- **Seguro por defecto.** Todo endpoint requiere autenticación salvo que se marque explícitamente como público. Agregar un controlador nuevo no puede crear un endpoint abierto por accidente.
+- **Autenticación JWT sin estado.** No hay sesiones en el servidor: cada petición lleva un token firmado, lo que hace que el API sea simple de escalar y fácil de consumir desde una SPA.
+- **Formato de error estándar (RFC 7807).** Todos los errores se devuelven como respuestas `ProblemDetail` con campos consistentes y códigos de estado correctos (400, 401, 403, 404), para que los clientes puedan manejarlos en un solo lugar.
+- **Configuración mediante variables de entorno.** Las credenciales de la base de datos y el secreto JWT nunca se suben al repositorio; `.env.example` documenta lo que se necesita.
+- **Pruebas rápidas y aisladas.** Las pruebas corren sobre una base de datos H2 en memoria, así que no dependen de un MySQL local y se ejecutan igual en CI.
+
+## Lo que aprendí
+
+- Cómo funciona la cadena de filtros de Spring Security y dónde conectar un filtro JWT propio.
+- A separar la validación (Bean Validation en los DTOs) de las reglas de negocio (en los servicios).
+- A escribir pruebas unitarias con Mockito y pruebas de controladores con MockMvc.
+- A empaquetar la app y su base de datos con Docker Compose para que cualquiera pueda levantarla con un solo comando.
 
 ## Estructura del proyecto
 
