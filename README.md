@@ -56,7 +56,7 @@ See [Getting started](#getting-started) for details.
 ## Tech stack
 
 - Java 21, Spring Boot 4
-- Spring Security with stateless JWT authentication (jjwt 0.12) and BCrypt password hashing
+- Spring Security with stateless JWT authentication (jjwt 0.13) and BCrypt password hashing
 - Spring Data JPA + MySQL 8
 - Bean Validation and RFC 7807 error responses (`ProblemDetail`)
 - OpenAPI / Swagger UI (springdoc)
