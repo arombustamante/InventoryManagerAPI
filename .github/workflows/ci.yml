@@ -16,7 +16,23 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: maven
+
+      # Maven dependencies. When pom.xml changes, restore-keys brings back the
+      # previous cache, so only the new artifacts come from Maven Central.
+      - name: Cache Maven dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: maven-repo-${{ runner.os }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: maven-repo-${{ runner.os }}-
+
+      # The Maven distribution the wrapper downloads; it only changes with the
+      # wrapper properties.
+      - name: Cache Maven wrapper
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
       # Tests use an in-memory H2 database, so no MySQL or secrets are needed.
       - name: Run tests
@@ -29,5 +45,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - uses: docker/setup-buildx-action@v4
+
+      # Layer cache in GitHub Actions: while pom.xml does not change, the
+      # dependency layer is reused and the build never contacts Maven Central.
       - name: Build image
-        run: docker build -t inventory-manager-api .
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          tags: inventory-manager-api
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
