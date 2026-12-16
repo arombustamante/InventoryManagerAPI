@@ -10,6 +10,7 @@ Guide to the backend: what the project is and what problem it solves, its busine
 
 - All review items are resolved: secrets in environment variables, DTOs, validation, centralized ProblemDetail errors, secure-by-default security, current jjwt API, lowercase packages.
 - 32 automated tests pass, and GitHub Actions runs them and builds the Docker image on every push.
+- Upgraded to Spring Boot 4.2.0 and springdoc 3.3.0 (December 2026), checked with the tests and a full run against MySQL in Docker.
 - Docker Compose (MySQL + API), Swagger UI with documented success and error codes, README in English and Spanish with a screenshot, MIT license and repository topics.
 
 New work is not planned. Possible improvements are listed in sections 15 and 16; they are better suited to a new project than to this one.
@@ -81,7 +82,7 @@ Before starting the API: `cp .env.example .env` and fill in the values (see sect
 | Technology | Version | Used for |
 |---|---|---|
 | Java | 21 | Language (records, `List.of`, text blocks in tests) |
-| Spring Boot | 4.1.0 | Base framework and auto-configuration |
+| Spring Boot | 4.2.0 | Base framework and auto-configuration |
 | Spring Web MVC | (Boot) | REST controllers |
 | Spring Data JPA + Hibernate | (Boot) | Database access through repositories |
 | Spring Security | (Boot) | JWT authentication, roles, CORS |
@@ -89,7 +90,7 @@ Before starting the API: `cp .env.example .env` and fill in the values (see sect
 | jjwt | 0.12.6 | Creating and verifying JWTs |
 | MySQL | 8.4 | Database for development and Docker |
 | H2 | (Boot) | In-memory database for tests |
-| springdoc-openapi | 3.2.0 | Swagger UI and OpenAPI spec |
+| springdoc-openapi | 3.3.0 | Swagger UI and OpenAPI spec |
 | Lombok | (Boot) | Getters, setters and constructors (`@Data`, `@RequiredArgsConstructor`) |
 | JUnit 5, Mockito, MockMvc, AssertJ | (Boot) | Tests |
 | Docker / Docker Compose | — | Packaging and running the API with MySQL |
