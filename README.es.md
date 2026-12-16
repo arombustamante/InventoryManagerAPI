@@ -56,7 +56,7 @@ Más detalles en [Cómo levantar el proyecto](#cómo-levantar-el-proyecto).
 ## Tecnologías
 
 - Java 21, Spring Boot 4
-- Spring Security con autenticación JWT sin sesión (jjwt 0.12) y contraseñas cifradas con BCrypt
+- Spring Security con autenticación JWT sin sesión (jjwt 0.13) y contraseñas cifradas con BCrypt
 - Spring Data JPA + MySQL 8
 - Bean Validation y respuestas de error RFC 7807 (`ProblemDetail`)
 - OpenAPI / Swagger UI (springdoc)
