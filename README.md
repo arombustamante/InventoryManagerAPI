@@ -28,11 +28,11 @@ It is the backend of [inventory-manager-frontend](https://github.com/arombustama
 **How it fits in the system.** The frontend calls this API; the API validates every request and stores the data in MySQL. Totals, stock status and charts are calculated in the frontend.
 
 ```mermaid
-flowchart LR
-    Admin(["Administrator"]) --> FE["inventory-manager-frontend<br/>Angular · :4200"]
-    FE -->|"HTTP + JSON<br/>Bearer JWT"| API["InventoryManagerAPI<br/>Spring Boot · :8080"]
-    API --> DB[("MySQL 8")]
+flowchart TB
+    Admin(["Administrator"]) --> FE["Frontend<br/>Angular · port 4200"]
+    FE -->|"HTTP + JSON, Bearer JWT"| API["InventoryManagerAPI<br/>Spring Boot · port 8080"]
     Dev(["Developer"]) -->|"Swagger UI / curl"| API
+    API -->|"SQL"| DB[("MySQL 8")]
 ```
 
 **Main business rules**
@@ -76,7 +76,7 @@ See [Getting started](#getting-started) for details.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     Client["Client<br/>(Angular / Swagger / curl)"] -->|HTTP + JWT| Filter["JwtAuthFilter"]
     Filter --> Controller["Controllers<br/>(REST + DTOs)"]
     Controller --> Service["Services<br/>(business rules)"]
