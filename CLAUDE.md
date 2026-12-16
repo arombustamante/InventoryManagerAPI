@@ -504,9 +504,9 @@ The `@WebMvcTest` classes import `SecurityConfig`, `JwtAuthFilter` and `Security
   - Reads variables from `.env`, and fails with a clear message if `DB_PASSWORD` or `JWT_SECRET` is missing.
   - Only publishes the API's port 8080; MySQL is not exposed to the host.
 - **`.github/workflows/ci.yml`:** on every push to `main` and every pull request.
-  1. `test` job: `./mvnw -B verify` with Java 21 and Maven cache.
-  2. `docker` job (only if the tests pass): `docker build`.
-  - Uses `actions/checkout@v5` and `actions/setup-java@v5`.
+  1. `test` job: `./mvnw -B verify` with Java 21. `actions/cache` keeps `~/.m2/repository` (keyed on `pom.xml`, with `restore-keys`, so a pom change only downloads the new artifacts) and `~/.m2/wrapper` (keyed on the wrapper properties).
+  2. `docker` job (only if the tests pass): builds the image with Buildx (`docker/build-push-action`, no push) and the GitHub Actions layer cache (`type=gha`). While `pom.xml` does not change, the dependency layer is reused and the build does not contact Maven Central.
+  - Why the caches: Maven Central occasionally fails to serve a file to GitHub runners, and both CI failures in December 2026 were that. Fewer downloads means fewer chances to hit it.
 
 ---
 
