@@ -13,6 +13,36 @@ It is the backend of [inventory-manager-frontend](https://github.com/arombustama
 
 > JWT認証付きの在庫管理REST API（Java / Spring Boot）
 
+## About the project
+
+**The problem.** Many small businesses (shops, minimarkets, small warehouses) track their stock in a spreadsheet or on paper. The data lives in one place, anyone can change it, and nothing stops mistakes such as negative stock, prices with three decimals or empty names.
+
+**The solution.** This API keeps the inventory in a database and makes it the single source of truth:
+
+- **Controlled access:** only authenticated administrators can read or change products.
+- **Always-valid data:** every write is validated, and prices are stored as exact decimals, without rounding errors.
+- **Predictable errors:** every failure answers with the same JSON format, so any client can show a clear message.
+
+**Who it is for.** An administrator who manages the products from the [Angular frontend](https://github.com/arombustamante/inventory-manager-frontend), and developers who explore the API in Swagger UI.
+
+**How it fits in the system.** The frontend calls this API; the API validates every request and stores the data in MySQL. Totals, stock status and charts are calculated in the frontend.
+
+```mermaid
+flowchart LR
+    Admin(["Administrator"]) --> FE["inventory-manager-frontend<br/>Angular · :4200"]
+    FE -->|"HTTP + JSON<br/>Bearer JWT"| API["InventoryManagerAPI<br/>Spring Boot · :8080"]
+    API --> DB[("MySQL 8")]
+    Dev(["Developer"]) -->|"Swagger UI / curl"| API
+```
+
+**Main business rules**
+
+- Only users with the `ADMIN` role can access the products, and they log in with email and password. Sessions last 1 hour (configurable).
+- There is no sign-up: the first admin is created on startup from environment variables.
+- A product needs a name (up to 100 characters), a category (up to 50), a whole stock of 0 or more and a price of 0 or more with at most 2 decimals.
+- The product id is always assigned by the database; clients can never set or change it.
+- Deleting a product is permanent.
+
 ## Quick start
 
 ```bash

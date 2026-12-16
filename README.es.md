@@ -13,6 +13,36 @@ Es el backend de [inventory-manager-frontend](https://github.com/arombustamante/
 
 > JWT認証付きの在庫管理REST API（Java / Spring Boot）
 
+## Sobre el proyecto
+
+**El problema.** Muchos negocios pequeños (tiendas, minimarkets, almacenes) llevan su stock en una hoja de cálculo o en papel. Los datos están en un solo sitio, cualquiera puede cambiarlos y nada evita errores como stock negativo, precios con tres decimales o nombres vacíos.
+
+**La solución.** Este API guarda el inventario en una base de datos y lo convierte en la única fuente de verdad:
+
+- **Acceso controlado:** solo administradores autenticados pueden leer o cambiar productos.
+- **Datos siempre válidos:** cada escritura se valida, y los precios se guardan como decimales exactos, sin errores de redondeo.
+- **Errores predecibles:** todo fallo responde con el mismo formato JSON, así cualquier cliente puede mostrar un mensaje claro.
+
+**Para quién es.** Un administrador que gestiona los productos desde el [frontend en Angular](https://github.com/arombustamante/inventory-manager-frontend), y desarrolladores que exploran el API en Swagger UI.
+
+**Cómo encaja en el sistema.** El frontend llama a este API; el API valida cada petición y guarda los datos en MySQL. Los totales, el estado del stock y los gráficos se calculan en el frontend.
+
+```mermaid
+flowchart LR
+    Admin(["Administrador"]) --> FE["inventory-manager-frontend<br/>Angular · :4200"]
+    FE -->|"HTTP + JSON<br/>Bearer JWT"| API["InventoryManagerAPI<br/>Spring Boot · :8080"]
+    API --> DB[("MySQL 8")]
+    Dev(["Desarrollador"]) -->|"Swagger UI / curl"| API
+```
+
+**Reglas de negocio principales**
+
+- Solo los usuarios con rol `ADMIN` acceden a los productos, y entran con email y contraseña. La sesión dura 1 hora (configurable).
+- No hay registro: el primer admin se crea al arrancar a partir de variables de entorno.
+- Un producto necesita nombre (hasta 100 caracteres), categoría (hasta 50), un stock entero de 0 o más y un precio de 0 o más con como máximo 2 decimales.
+- El id del producto siempre lo asigna la base de datos; el cliente nunca puede definirlo ni cambiarlo.
+- Borrar un producto es definitivo.
+
 ## Inicio rápido
 
 ```bash
