@@ -1,6 +1,6 @@
 # CLAUDE.md — InventoryManagerAPI
 
-Architecture guide for the backend: what each layer, class and flow does, and why it is built that way.
+Guide to the backend: what the project is and what problem it solves, its business rules, how information flows through it, and what each layer, class and flow does and why.
 
 ---
 
@@ -16,13 +16,45 @@ New work is not planned. Possible improvements are listed in sections 15 and 16;
 
 ---
 
-## 1. What the project is
+## 1. Project summary
 
-REST API for managing a product inventory (name, category, stock and price).
+### 1.1 What it is
+REST API for managing a product inventory (name, category, stock and price). It is the backend of [`inventory-manager-frontend`](https://github.com/arombustamante/inventory-manager-frontend) (Angular, at `http://localhost:4200`), and together they form the **Inventory Manager** system.
 
 - Users log in with email and password and receive a **JWT**.
 - With that token, users with the **`ADMIN`** role can list, view, create, update and delete products.
-- It is the backend of [`inventory-manager-frontend`](https://github.com/arombustamante/inventory-manager-frontend) (Angular, at `http://localhost:4200`).
+- Every rule about valid data, access and errors is enforced here; the frontend only repeats some of them to give faster feedback.
+
+### 1.2 The problem it solves
+A small business (a shop, a warehouse, a minimarket) that tracks its stock in a spreadsheet or on paper has three problems: the data is in one place only, anyone can change it, and nothing checks that it is valid (negative stock, prices with three decimals, empty names). This API gives that inventory:
+
+- **One source of truth** stored in a database, reachable over HTTP by any client.
+- **Controlled access:** only authenticated administrators can read or change it.
+- **Always-valid data:** every write is validated, and money is stored without rounding errors.
+- **Predictable errors:** every failure answers with the same JSON format (ProblemDetail), so a client can show a clear message.
+
+### 1.3 Who uses it
+| Actor | What they do |
+|---|---|
+| Administrator (`ADMIN`) | Logs in through the frontend or Swagger and manages the products |
+| Operator of the server | Sets the `.env` (database, JWT key, first admin) and starts it with Docker |
+| Developer | Reads the API in Swagger UI, runs the tests, extends it |
+
+### 1.4 Scope
+- **Included:** login with JWT, product CRUD, validation, centralized errors, Swagger documentation, Docker, CI.
+- **Not included:** sign-up and user management, more roles, pagination and server-side filters, stock movement history, multiple warehouses, suppliers or sales. See section 16.
+
+### 1.5 The whole system
+```
+┌──────────────────────┐   HTTP + JSON    ┌──────────────────────┐   JDBC / SQL   ┌──────────┐
+│ inventory-manager-   │ ───────────────► │ InventoryManagerAPI  │ ─────────────► │ MySQL 8.4│
+│ frontend (Angular)   │   Bearer JWT     │ (Spring Boot, :8080) │                │ product, │
+│ :4200, the browser   │ ◄─────────────── │  this repository     │ ◄───────────── │ user     │
+└──────────────────────┘ JSON/ProblemDetail└──────────────────────┘               └──────────┘
+          ▲                                          ▲
+          │ the administrator                        │ Swagger UI (/swagger-ui.html), curl
+```
+The frontend computes the dashboard, report and filters in the browser from `GET /api/products`; the API only stores and validates products.
 
 ---
 
@@ -242,7 +274,44 @@ Both use Lombok's `@Data` and an auto-increment `id` (`GenerationType.IDENTITY`)
 
 ---
 
-## 6. Main flows
+## 6. Information flow
+
+### 6.0 End to end: how a piece of data travels
+Example: the administrator saves a product in the frontend.
+```
+Browser form (Angular)
+   │ 1. local validation, then ProductService.createProduct(request)
+   ▼
+tokenInterceptor ── 2. adds "Authorization: Bearer <JWT>"
+   │
+   ▼  POST http://localhost:8080/api/products   { name, category, stock, price }
+CORS (only http://localhost:4200) ─► JwtAuthFilter ── 3. verifies signature + expiration,
+   │                                                     puts (email, roles) in SecurityContext
+   ▼
+AuthorizationFilter ── 4. does the user have ADMIN?            no ─► 403 ProblemDetail
+   ▼
+ProductController ── 5. @Valid ProductRequest (JSON → record)  invalid ─► 400 + errors per field
+   ▼
+ProductServiceImpl.create ── 6. DTO → Product entity
+   ▼
+ProductRepository.save ── 7. Hibernate INSERT into product; MySQL assigns the id
+   ▼
+ProductResponse.from(entity) ── 8. entity → DTO
+   ▼
+201 Created + Location: /api/products/{id} + JSON body
+   ▼
+Frontend: toast "… was added", back to the list, which reloads GET /api/products
+```
+Reads follow the same path in reverse: the repository loads entities, the service turns them into `ProductResponse`, and Jackson writes them as JSON (`price` as a number with up to 2 decimals). Any exception on the way becomes a ProblemDetail in `GlobalExceptionHandler` (section 7).
+
+**What crosses each boundary:**
+| Boundary | Data |
+|---|---|
+| Browser ↔ API | JSON: `LoginRequest`, `AuthResponse`, `ProductRequest`, `ProductResponse`, ProblemDetail. The JWT in the `Authorization` header |
+| Controller ↔ service | DTO records only |
+| Service ↔ repository | JPA entities (`Product`, `User`) |
+| Repository ↔ MySQL | SQL generated by Hibernate |
+| Inside the JWT | `sub` (email), `roles`, `iat`, `exp`; signed with HS256, **not encrypted** (no secrets inside) |
 
 ### 6.1 Login (`POST /auth/login`)
 ```
@@ -321,9 +390,39 @@ When several handlers match an exception, Spring picks the most specific one: fo
 
 ---
 
-## 8. Validation and data model
+## 8. Business rules, validation and data model
 
-### `ProductRequest` rules
+### 8.1 Business rules
+These are the rules the system guarantees. Each one says where it is enforced.
+
+**Access**
+| # | Rule | Where |
+|---|---|---|
+| A1 | Only authenticated users with the `ADMIN` role can read or change products. There is no public or read-only access to the inventory | `SecurityConfig` |
+| A2 | Users cannot sign up. The first admin comes from `ADMIN_EMAIL`/`ADMIN_PASSWORD` on startup, and is created only if that email does not exist yet | `AdminUserInitializer` |
+| A3 | A login error never says whether the email exists: always "Invalid email or password" | `GlobalExceptionHandler` |
+| A4 | A session lasts `JWT_EXPIRATION_MS` (1 hour by default). After that the user must log in again; there is no refresh token | `JwtService` |
+| A5 | The role is read from the token, not from the database, on each request. A role change only applies after the user logs in again | `JwtAuthFilter` |
+| A6 | Passwords are only stored as BCrypt hashes | `AdminUserInitializer`, `SecurityConfig` |
+
+**Products**
+| # | Rule | Where |
+|---|---|---|
+| P1 | A product has a name, a category, a stock and a unit price, all required | `ProductRequest` |
+| P2 | The name cannot be blank and has at most 100 characters | `ProductRequest` |
+| P3 | The category is free text, not blank, at most 50 characters. The API does not keep a list of categories; the frontend offers one | `ProductRequest` |
+| P4 | Stock is a whole number of units, 0 or more. 0 means out of stock | `ProductRequest` |
+| P5 | The price is 0 or more, with at most 10 integer digits and 2 decimals, stored as `DECIMAL(12,2)` without rounding errors | `ProductRequest`, `Product` |
+| P6 | The id is assigned by the database and never comes from the client: `ProductRequest` has no `id`, and `PUT` uses the id of the URL | `ProductServiceImpl` |
+| P7 | `PUT` replaces every field of the product (it is not a partial update) | `ProductServiceImpl.applyRequest` |
+| P8 | Deleting a product is permanent (no soft delete, no history) | `ProductServiceImpl.delete` |
+| P9 | Reading, updating or deleting a missing id answers 404 and changes nothing | `ProductServiceImpl` |
+| P10 | Two products may have the same name; there is no uniqueness rule | (none) |
+| P11 | The API stores values as received (it does not trim spaces). The frontend trims the name before sending it | frontend `product-form` |
+
+**Derived values** (stock status, stock value, totals by category) are **not** calculated by the API. The frontend calculates them from the product list; see its `CLAUDE.md`.
+
+### 8.2 `ProductRequest` rules
 | Field | Type | Rules |
 |---|---|---|
 | `name` | `String` | required, not blank, at most 100 characters |
@@ -331,7 +430,7 @@ When several handlers match an exception, Spring picks the most specific one: fo
 | `stock` | `Integer` | required, `>= 0` |
 | `price` | `BigDecimal` | required, `>= 0`, at most 10 integer digits and 2 decimals |
 
-### Tables
+### 8.3 Tables
 ```
 product                              user
 ─────────────────────────            ─────────────────────────
@@ -413,6 +512,7 @@ The `@WebMvcTest` classes import `SecurityConfig`, `JwtAuthFilter` and `Security
 ## 13. Project conventions
 
 - **Commits:** in English, following Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `build:`, `ci:`, `chore:`). One commit per topic.
+- **Work on a branch**, run `./mvnw verify`, then merge it into `main` locally with `git merge --no-ff` and push. No pull requests: it is a one-person project. Check that CI passes on `main` after the push.
 - **Packages** in lowercase; **names** in English (code, error messages and logs).
 - **Constructor injection**: `private final` + `@RequiredArgsConstructor`. When `@Value` or `@Qualifier` is needed, write the constructor by hand (see `AdminUserInitializer` and `SecurityProblemHandler`).
 - **DTOs as records**, with a static `from(entity)` method for conversion.
